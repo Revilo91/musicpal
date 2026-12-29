@@ -44,22 +44,21 @@ class MusicPalEntity(CoordinatorEntity[MusicPalDataUpdateCoordinator]):
         entry = coordinator.config_entry
         info = coordinator.data.info if coordinator.data else {}
 
-        device_info = DeviceInfo(
+        # Item assignment on DeviceInfo is deprecated, so pass it directly.
+        mac = _pick(info, ("mac",))
+        connections = (
+            {(CONNECTION_NETWORK_MAC, format_mac(mac))} if mac else set()
+        )
+
+        self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
+            connections=connections,
             manufacturer=MANUFACTURER,
             model=MODEL,
             name=entry.title or MODEL,
             configuration_url=f"http://{coordinator.host}/",
             sw_version=_pick(info, _VERSION_HINTS),
         )
-
-        mac = _pick(info, ("mac",))
-        if mac:
-            device_info["connections"] = {
-                (CONNECTION_NETWORK_MAC, format_mac(mac))
-            }
-
-        self._attr_device_info = device_info
 
     @property
     def available(self) -> bool:
